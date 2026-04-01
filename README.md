@@ -1,69 +1,98 @@
-# ML-to-predict-Levels-of-Anemia
+# Predicting Childhood Anemia Levels in Peru Using Machine Learning
 
-1. Overview
+## Overview
+This project develops a Machine Learning pipeline to predict anemia severity 
+(None, Mild, Moderate, Severe) in children under 5 years old using 
+socioeconomic and demographic data from Peru's National Demographic and Health 
+Survey (ENDES 2024). The goal is to support the Ministry of Health (MINSA) in 
+designing targeted prevention campaigns at the household and district level.
 
-This project applies Machine Learning techniques to predict the levels of anemia (No Anemia, Mild, Moderate, Severe) in individuals using health survey data (e.g., ENDES). The study explores multiple algorithms, compares their performance, and discusses their potential use in clinical decision support systems.
+## Dataset
+- **Source:** ENDES 2024 — National Demographic and Health Survey, Peru (INEI)
+- **Records:** ~11,500 after preprocessing (aggregated at family level)
+- **Target variable:** Anemia level per WHO 2024 hemoglobin thresholds
 
-2. Dataset
+| Class | Label | Hemoglobin (g/dL) |
+|-------|-------|-------------------|
+| 0 | No anemia | ≥ 11.0 |
+| 1 | Mild anemia | 10.0 – 10.9 |
+| 2 | Moderate anemia | 7.0 – 9.9 |
+| 3 | Severe anemia | < 7.0 |
 
-Source: National Demographic and Health Survey (ENDES).
+## Features
+- **Socioeconomic:** wealth index, maternal education level
+- **Household:** water source, sanitation, household type
+- **Health:** mother's anemia level, iron consumption
+- **Engineered:** composite handwashing hygiene index, 
+  maximum anemia level per family
 
-Target variable: Levels of Anemia
+## Methodology
 
-0: No anemia
+### Preprocessing Pipeline
+1. Remove duplicates, incomplete rows, and unclassified anemia cases
+2. Aggregate child-level records to family level (retain most severe case)
+3. Engineer composite hygiene index and encode categorical variables
+4. Impute missing values with **KNN Imputer**
+5. Apply **Min-Max scaling** and outlier treatment
+6. Feature selection via wrapper and filter methods (Logistic Regression)
+7. Address class imbalance with **undersampling + SMOTE**
 
-1: Mild anemia
+### Models
+| Model | Key Configuration |
+|-------|------------------|
+| Logistic Regression | One-vs-Rest, L2 regularization tuned on log scale |
+| Random Forest | 100 trees, RandomizedSearchCV tuning |
+| Neural Network (MLP) | 3 hidden layers, Optuna optimization, dropout 0.3, Adam, 100 epochs |
 
-2: Moderate anemia
+## Results
 
-3: Severe anemia (if included)
+| Model | Balanced Accuracy | Class 0 Recall | Class 1 Recall | Class 2 Recall |
+|-------|:-----------------:|:--------------:|:--------------:|:--------------:|
+| Logistic Regression | 0.43 | 0.50 | 0.29 | 0.51 |
+| MLP (Neural Network) | 0.67 | 0.69 | 0.57 | 0.74 |
+| **Random Forest** | **0.74** | **0.85** | **0.56** | **0.82** |
 
-3. Features:
+> F1-score was used as the principal comparison criterion due to class imbalance.
 
-Clinical: iron consumption.
+**Key findings:**
+- **Random Forest** achieved the best balanced accuracy (0.74) and strongest 
+  recall for severe anemia cases (0.82), making it the most suitable model 
+  for identifying high-risk children
+- **Wealth index** and **mother's anemia level** were identified as the 
+  strongest predictors via feature selection
+- Moderate anemia (Class 1) was the hardest to detect across all models, 
+  likely due to hemoglobin overlap with adjacent classes
+- Neural Networks show complementary strength for severe case detection but 
+  require larger, cleaner datasets to reach their full potential
 
-Demographic: socioeconomic indicators.
+## Repository Structure
+```
+├── Logistic Regression/               # Model training and hyperparameter tuning & Metrics, confusion matrices, plots
+├── Neural Networks/          # Model training and hyperparameter tuning & Metrics, confusion matrices, plots
+    ├── data/  
+├── Preprocesing/ # Cleaning, feature engineering, SMOTE
+│   ├── data/  
+├── results/            # Saved models, figures, evaluation outputs
+└── README.md
+```
 
-Geographic: rural/urban.
+## Data Access
+The ENDES 2024 dataset is publicly available at 
+[www.inei.gob.pe](https://www.inei.gob.pe). The Raw data is also shared in the carpet: /Preprocesing/Data
 
-4. Methodology
+## Future Work
+- Enrich dataset with clinical features (iron intake, medical history), 
+  geographic variables (altitude, rurality), and contextual data 
+  (healthcare access, active social programmes)
+- Evaluate gradient boosting methods: XGBoost, LightGBM
+- Integrate geospatial and temporal analysis across ENDES survey waves
+- Build decision-support dashboards for MINSA staff with district-level 
+  risk visualizations
+- Improve interpretability with SHAP and LIME
 
-- Data Preprocessing
-- Missing values handled using KNN Imputer.
-- Class imbalance mitigated with SMOTE oversampling.
-- Features scaled using StandardScaler.
+## Authors
+G. Zinanyuca, J. Vicente, E. Munayco, N. Tone, J. Farah  
+Department of Computer Science, Pontifical Catholic University of Peru (PUCP)
 
-5. Models Evaluated
-
-- Logistic Regression
-- Random Forest
-- Neural Network (Keras Sequential)
-- Hyperparameter tuning with Optuna
-
-6. Evaluation Metrics
-
-- Accuracy, Recall, Precision, F1-score
-- Confusion Matrix
-
-7. Results
-
-- Logistic Regression: simple yet effective baseline.
-- Random Forest: best overall performance, with balanced recall across classes.
-- Neural Network: captured complex patterns but was more sensitive to data quality.
-
-Confusion matrix revealed misclassifications between moderate and severe anemia, highlighting the need for richer data.
-
-8. Key Findings
-
-- Simple models (Logistic Regression, Random Forest) often outperform more complex ones when data is imbalanced or noisy.
-- Random Forest provided the best balance between accuracy and interpretability.
-- Neural Networks require larger, cleaner datasets to fully leverage their potential.
-
-9. Future Work
-Enrich dataset with:
-Clinical/nutritional features (iron intake, medical history).
-Geographic/contextual variables (altitude, rurality, healthcare access).
-Explore advanced algorithms: XGBoost, LightGBM, CNNs (for images/maps).
-Integrate spatial and temporal analysis (previous ENDES waves).
-Build decision support prototypes for public health programs (MINSA).
-Improve model interpretability with tools like SHAP or LIME.
+## License
+This project is for academic and public health research purposes.
